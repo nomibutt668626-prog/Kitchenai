@@ -125,20 +125,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: DropdownButtonFormField<String>(
-                          value: _category,
-                          decoration: const InputDecoration(
-                            labelText: 'Category',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: [
+                        child: DropdownMenu<String>(
+                          initialSelection: _category,
+                          requestFocusOnTap: false,
+                          label: const Text('Category'),
+                          expandedInsets: EdgeInsets.zero,
+                          dropdownMenuEntries: [
                             for (final category in _fridgeCategories)
-                              DropdownMenuItem<String>(
+                              DropdownMenuEntry<String>(
                                 value: category,
-                                child: Text(category),
+                                label: category,
                               ),
                           ],
-                          onChanged: (value) =>
+                          onSelected: (value) =>
                               setState(() => _category = value ?? 'Other'),
                         ),
                       ),

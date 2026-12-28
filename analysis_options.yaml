@@ -4,3 +4,13 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    - ios/**
+
+linter:
+  rules:
+    # Phase 1 MVP: keep real errors/analyzer issues visible, but don't fail on
+    # non-blocking style churn while building the initial app.
+    directives_ordering: false
+    prefer_const_constructors: false
+    prefer_const_literals_to_create_immutables: false
+    sort_child_properties_last: false

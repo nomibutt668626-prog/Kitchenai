@@ -11,7 +11,11 @@ String _withoutComments(String sql) => sql
 
 void main() {
   test('SCHEMA.sql stays in sync with lib/data/db/schema.dart', () {
-    final file = File('SCHEMA.sql');
+    // Works when tests run from the project root (flutter test default).
+    var file = File('SCHEMA.sql');
+    if (!file.existsSync()) {
+      file = File('../SCHEMA.sql');
+    }
     expect(
       file.existsSync(),
       isTrue,

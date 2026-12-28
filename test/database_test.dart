@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchen_ai/data/db/database.dart';
-import 'package:sqflite/sqflite.dart' show inMemoryDatabasePath;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -9,19 +8,11 @@ void main() {
   late KitchenDatabase db;
 
   setUp(() async {
+    // Each in-memory open creates a fresh database and runs onCreate seeding.
     db = await KitchenDatabase.open(
       path: inMemoryDatabasePath,
       factory: databaseFactoryFfi,
     );
-    // Keep tests isolated even if the in-memory database handle is shared.
-    for (final table in const <String>[
-      'fridge_items',
-      'grocery_items',
-      'life_hacks',
-      'recipes',
-    ]) {
-      await db.raw.rawDelete('DELETE FROM $table');
-    }
   });
 
   tearDown(() async => db.close());
