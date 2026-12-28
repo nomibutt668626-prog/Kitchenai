@@ -30,7 +30,70 @@ jobs:
           dart --version
 
       - name: Ensure Android platform scaffold
-        run: flutter create --platforms=android .
+        run: flutter create --platforms=android --project-name kitchen_ai --org com.kitchenai .
+
+      - name: Patch Android scaffold for CI stability
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gp = Path('android/gradle.properties')
+          if gp.exists():
+              text = gp.read_text()
+              additions = []
+              if 'org.gradle.jvmargs=' not in text:
+                  additions.append('org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8')
+              if 'android.useAndroidX=' not in text:
+                  additions.append('android.useAndroidX=true')
+              if 'android.enableJetifier=' not in text:
+                  additions.append('android.enableJetifier=true')
+              # Reduce flaky daemon/OOM behavior on CI runners.
+              if 'org.gradle.daemon=' not in text:
+                  additions.append('org.gradle.daemon=false')
+              if additions:
+                  text = text.rstrip() + '\n\n# CI stability\n' + '\n'.join(additions) + '\n'
+                  gp.write_text(text)
+                  print('patched gradle.properties:', additions)
+              else:
+                  print('gradle.properties already ok')
+
+          # Ensure app build.gradle(.kts) has a namespace (required by modern AGP).
+          for name in ['android/app/build.gradle.kts', 'android/app/build.gradle']:
+              p = Path(name)
+              if not p.exists():
+                  continue
+              text = p.read_text()
+              if 'namespace' not in text:
+                  if name.endswith('.kts'):
+                      text = text.replace('android {', "android {\n    namespace = \"com.kitchenai.kitchen_ai\"", 1)
+                  else:
+                      text = text.replace('android {', "android {\n    namespace \"com.kitchenai.kitchen_ai\"", 1)
+                  p.write_text(text)
+                  print('added namespace to', name)
+              else:
+                  print('namespace already present in', name)
+
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          if manifest.exists():
+              text = manifest.read_text()
+              if 'android:label=' not in text:
+                  text = text.replace('<application', '<application android:label="KitchenAI"', 1)
+                  manifest.write_text(text)
+                  print('patched AndroidManifest.xml label')
+              else:
+                  print('AndroidManifest.xml label already present')
+          PY
+
+      - name: Show Android config
+        run: |
+          echo "=== gradle.properties ==="
+          sed -n '1,220p' android/gradle.properties || true
+          echo "=== app build.gradle* ==="
+          sed -n '1,260p' android/app/build.gradle.kts 2>/dev/null || sed -n '1,260p' android/app/build.gradle 2>/dev/null || true
+          echo "=== settings.gradle* ==="
+          sed -n '1,220p' android/settings.gradle.kts 2>/dev/null || sed -n '1,220p' android/settings.gradle 2>/dev/null || true
+          echo "=== AndroidManifest.xml ==="
+          sed -n '1,120p' android/app/src/main/AndroidManifest.xml || true
 
       - name: Install dependencies
         run: flutter pub get
@@ -44,7 +107,7 @@ jobs:
       # No release signing config is configured, so build an installable debug APK.
       # Switch to --release once a keystore and signing config are added.
       - name: Build APK
-        run: flutter build apk --debug -v
+        run: flutter build apk --debug --stacktrace -v
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
